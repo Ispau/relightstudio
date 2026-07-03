@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Relight Studio · Light → Prompt Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0c; --panel:#141418; --panel-2:#1b1b21;
+    --line:#2a2a31; --line-soft:#222228;
+    --text:#ececf0; --muted:#8b8b95; --muted-2:#767680;
+    --gold:#f6c544; --gold-dim:#8a7124; --green:#37d67a; --danger:#e0554d;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1100px 600px at 72% -10%, rgba(246,197,68,.05), transparent 60%), var(--bg);
+    color:var(--text); font-family:'Inter',system-ui,-apple-system,sans-serif; font-size:14px;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+  .eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+  header{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;
+    border-bottom:1px solid var(--line-soft);background:linear-gradient(180deg,#141418,#101013);}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand .mark{width:22px;height:22px;border-radius:5px;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .brand .mark i{background:var(--gold);border-radius:1.5px}
+  .brand .mark i:nth-child(2),.brand .mark i:nth-child(3){opacity:.5}
+  .brand h1{font-size:14px;font-weight:800;letter-spacing:.02em}
+  .brand h1 span{color:var(--gold)}
+  .status{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:var(--muted);
+    border:1px solid var(--line);padding:5px 11px;border-radius:20px;background:var(--panel)}
+  .status .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .status .dot.gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+  .hgroup{display:flex;align-items:center;gap:10px}
+  .hbtn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);
+    border:1px solid var(--line);background:var(--panel);padding:5px 11px;border-radius:20px;cursor:pointer;transition:.12s}
+  .hbtn:hover{color:var(--text);border-color:var(--gold-dim)}
+  .hbtn.arm{color:var(--danger);border-color:var(--danger);background:rgba(224,85,77,.08)}
+
+  .app{display:grid;grid-template-columns:280px 1fr 340px;height:calc(100vh - 52px)}
+  .col{overflow-y:auto;overflow-x:hidden}
+  .col::-webkit-scrollbar{width:8px}
+  .col::-webkit-scrollbar-thumb{background:#2a2a31;border-radius:8px}
+  .col.left{border-right:1px solid var(--line-soft);padding:18px 16px}
+  .col.center{padding:14px 22px;display:flex;flex-direction:column;gap:14px}
+  .col.right{border-left:1px solid var(--line-soft);padding:18px 16px;display:flex;flex-direction:column}
+
+  .section-title{display:flex;align-items:center;gap:8px;margin:22px 0 12px}
+  .section-title:first-child{margin-top:0}
+  .section-title .bar{width:3px;height:13px;background:var(--gold);border-radius:2px}
+  .section-title.plain .bar{background:var(--muted-2)}
+
+  .drop{position:relative;border:1.5px dashed var(--line);border-radius:var(--radius);aspect-ratio:16/10;
+    background:var(--panel);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:border-color .15s,background .15s;}
+  .drop:hover{border-color:var(--gold-dim);background:#17171c}
+  .drop.has-img{border-style:solid;cursor:default}
+  .drop img{width:100%;height:100%;object-fit:cover;display:none}
+  .drop.has-img img{display:block}
+  .drop .ph{text-align:center;color:var(--muted);padding:14px}
+  .drop.has-img .ph{display:none}
+  .drop .ph svg{margin:0 auto 8px;display:block;opacity:.7}
+  .drop .ph b{color:var(--text);font-weight:600;font-size:12.5px}
+  .drop .ph small{display:block;margin-top:3px;font-size:11px;color:var(--muted-2)}
+  .drop .actions{position:absolute;top:8px;right:8px;display:none;gap:6px}
+  .drop.has-img .actions{display:flex}
+  .icon-btn{width:26px;height:26px;border-radius:7px;border:none;background:rgba(0,0,0,.55);color:#fff;
+    cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(4px)}
+  .icon-btn:hover{background:rgba(0,0,0,.8)}
+
+  .list-item{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;cursor:pointer;
+    color:var(--muted);border:1px solid transparent;transition:.12s;margin-bottom:4px;}
+  .list-item:hover{background:var(--panel);color:var(--text)}
+  .list-item:focus-visible{outline:2px solid var(--gold-dim);outline-offset:1px}
+  .list-item .li-ic{width:16px;flex:0 0 16px;display:grid;place-items:center;opacity:.85}
+  .list-item .li-name{font-size:12.5px;font-weight:500;flex:1;line-height:1.2}
+  .list-item.active{background:rgba(246,197,68,.09);border-color:rgba(246,197,68,.35);color:var(--gold)}
+  .list-item.active .li-ic{color:var(--gold);opacity:1}
+  .list-item .li-check{opacity:0;color:var(--gold)}
+  .list-item.active .li-check{opacity:1}
+
+  .stage{position:relative;background:linear-gradient(180deg,#111116,#0c0c10);border:1px solid var(--line-soft);
+    border-radius:16px;padding:10px 10px 8px;flex:0 0 auto;}
+  .stage-top{display:flex;align-items:center;justify-content:center;padding:4px 8px 2px}
+  .hint{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);background:var(--panel);
+    border:1px solid var(--line);padding:5px 11px;border-radius:20px}
+  .gizmo-wrap{position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1}
+  svg.gizmo{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  .subject-clip{filter:grayscale(.15) brightness(.92)}
+  .light-handle{cursor:grab}
+  .light-handle:active{cursor:grabbing}
+  .gizmo-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:8px;font-size:10.5px;
+    color:var(--muted-2);letter-spacing:.03em}
+  .gizmo-legend span{display:inline-flex;align-items:center;gap:6px}
+  .gizmo-legend i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+  .gizmo-legend i.f{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+  .gizmo-legend i.b{background:transparent;border:1.5px solid var(--muted)}
+
+  .card{background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;padding:16px 18px}
+  .editing-row{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line-soft)}
+  .swatch{width:34px;height:34px;border-radius:50%;border:2px solid #2f2f36;cursor:pointer;flex:0 0 34px;
+    position:relative;overflow:hidden}
+  .swatch input{position:absolute;inset:-6px;opacity:0;cursor:pointer}
+  .editing-meta{flex:1;min-width:0}
+  .editing-meta .lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .editing-meta input.name{background:transparent;border:none;color:var(--text);font-size:15px;font-weight:600;
+    width:100%;outline:none;padding:2px 0;border-bottom:1px solid transparent}
+  .editing-meta input.name:focus{border-bottom-color:var(--gold-dim)}
+  .pencil{color:var(--muted-2)}
+
+  .ctrl{margin-top:15px}
+  .ctrl .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+  .ctrl .top label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;
+    display:flex;align-items:center;gap:6px}
+  .ctrl .top .val{font-size:11.5px;font-weight:700;color:var(--text)}
+  .ctrl .top .val.mono{color:var(--gold)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+    background:#2c2c33;outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--gold);border:2px solid #191400;box-shadow:0 0 0 3px rgba(246,197,68,.12);cursor:grab}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--gold);
+    border:2px solid #191400;cursor:grab}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+
+  .soft-hard{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .soft-hard button{flex:1;background:transparent;border:none;color:var(--muted);padding:9px 12px;font-size:11.5px;
+    font-weight:700;letter-spacing:.05em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .soft-hard button+button{border-left:1px solid var(--line)}
+  .soft-hard button.active{background:var(--panel-2);color:var(--gold)}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 14px;
+    background:var(--panel-2);border:1px solid var(--line-soft);border-radius:11px}
+  .toggle-row .t-lbl{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--text);display:flex;align-items:center;gap:8px}
+  .switch{position:relative;width:44px;height:24px;flex:0 0 44px}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .track{position:absolute;inset:0;background:#33333b;border-radius:20px;transition:.18s;cursor:pointer}
+  .switch .track:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.18s}
+  .switch input:checked+.track{background:var(--gold)}
+  .switch input:checked+.track:before{transform:translateX(20px);background:#191400}
+
+  .lights-head{display:flex;align-items:center;justify-content:space-between;margin-top:18px;margin-bottom:9px}
+  .lights-head .eyebrow{margin:0}
+  .add-btn{display:inline-flex;align-items:center;gap:5px;border:1px dashed var(--line);background:transparent;
+    color:var(--muted);font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer}
+  .add-btn:hover{color:var(--gold);border-color:var(--gold-dim)}
+  .lights-list{display:flex;flex-direction:column;gap:6px}
+  .light-row{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);cursor:pointer;font-size:12px;color:var(--muted);transition:.12s}
+  .light-row:hover{color:var(--text)}
+  .light-row.sel{border-color:var(--gold);background:rgba(246,197,68,.08);color:var(--text)}
+  .light-row .cdot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+  .light-row.keylight .cdot{box-shadow:0 0 0 2px rgba(246,197,68,.3)}
+  .lr-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .hemi-seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:0 0 auto}
+  .hemi-seg button{border:none;background:transparent;color:var(--muted-2);font-size:9.5px;font-weight:700;
+    letter-spacing:.05em;padding:4px 7px;cursor:pointer;text-transform:uppercase}
+  .hemi-seg button+button{border-left:1px solid var(--line)}
+  .hemi-seg button.on{background:var(--gold);color:#191400}
+  .hemi-seg button.on.back{background:#3a3a44;color:var(--text)}
+  .lr-del{border:none;background:transparent;color:var(--muted-2);cursor:pointer;font-size:16px;line-height:1;
+    padding:0 2px;font-weight:700;flex:0 0 auto}
+  .lr-del:hover{color:var(--danger)}
+  .lr-lock{color:var(--muted-2);display:flex;flex:0 0 auto;opacity:.7}
+
+  .col.right h2{font-size:14px;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .col.right h2 .bar{width:3px;height:14px;background:var(--gold);border-radius:2px}
+  .prompt-box{flex:1;min-height:200px;background:#0c0c10;border:1px solid var(--line);border-radius:14px;padding:16px;
+    overflow-y:auto;position:relative}
+  .prompt-box .code{font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.7;color:#d6d6de;
+    white-space:pre-wrap;word-break:break-word}
+  .meta-line{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted-2);margin:12px 2px 0;
+    letter-spacing:.04em;text-transform:uppercase}
+  .mode-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--gold);background:rgba(246,197,68,.1);border:1px solid rgba(246,197,68,.3);
+    padding:4px 9px;border-radius:20px;margin-bottom:12px}
+  .mode-badge.custom{color:var(--green);background:rgba(55,214,122,.09);border-color:rgba(55,214,122,.3)}
+
+  .copy-btn{margin-top:18px;width:100%;background:var(--gold);color:#191400;border:none;padding:15px;border-radius:12px;
+    font-size:14px;font-weight:800;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    gap:9px;transition:.12s}
+  .copy-btn:hover{background:#ffd35a}
+  .copy-btn:active{transform:translateY(1px)}
+  .copy-btn.done{background:var(--green);color:#04240f}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);
+    color:#04240f;font-weight:700;font-size:13px;padding:11px 20px;border-radius:10px;opacity:0;pointer-events:none;
+    transition:.22s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:1080px){
+    .app{grid-template-columns:1fr;height:auto;overflow:visible}
+    body{overflow:auto}.col{overflow:visible}
+    .col.left,.col.right{border:none;border-bottom:1px solid var(--line-soft)}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark"><i></i><i></i><i></i><i></i></div>
+    <h1>RELIGHT STUDIO <span>· LIGHT&nbsp;TO&nbsp;PROMPT</span></h1>
+  </div>
+  <div class="hgroup">
+    <button class="hbtn" id="resetBtn" title="Reset lights & settings (keeps your photo)">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5"/><path d="M20 9a8 8 0 00-14-3M4 15a8 8 0 0014 3"/></svg>
+      <span id="resetLabel">Reset</span>
+    </button>
+    <div class="status"><span class="dot gold"></span> HALFJOURNEY LAB</div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ============ LEFT ============ -->
+  <div class="col left">
+    <div class="section-title"><span class="bar"></span><span class="eyebrow">Reference photo</span></div>
+    <div class="drop" id="drop">
+      <img id="preview" alt="reference">
+      <div class="ph">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <b>Upload your portrait</b>
+        <small>Used only as a visual guide. It never leaves your device.</small>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="btn-replace" title="Replace">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5"/><path d="M20 9a8 8 0 00-14-3M4 15a8 8 0 0014 3"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-remove" title="Remove">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+        </button>
+      </div>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+
+    <div class="section-title plain" style="margin-top:20px"><span class="bar"></span><span class="eyebrow">Lighting presets</span></div>
+    <div id="presets"></div>
+  </div>
+
+  <!-- ============ CENTER ============ -->
+  <div class="col center">
+    <div class="stage">
+      <div class="stage-top">
+        <span class="hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Double-click to add a light · drag to move
+        </span>
+      </div>
+      <div class="gizmo-wrap">
+        <svg class="gizmo" id="gizmo" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="subjClip"><rect x="158" y="150" width="84" height="100" rx="8"/></clipPath>
+            <radialGradient id="sphereGlow" cx="50%" cy="42%" r="60%">
+              <stop offset="0%" stop-color="#1c1c22"/><stop offset="100%" stop-color="#0b0b0e"/>
+            </radialGradient>
+            <filter id="lglow" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <circle cx="200" cy="200" r="156" fill="url(#sphereGlow)"/>
+          <g id="grid" stroke="#33333c" stroke-width="1" fill="none" opacity="0.9"></g>
+          <circle cx="200" cy="200" r="156" fill="none" stroke="#3d3d47" stroke-width="1.4"/>
+          <text x="24" y="205" font-size="11" fill="#5a5a63" text-anchor="middle" font-family="Inter">L</text>
+          <text x="376" y="205" font-size="11" fill="#5a5a63" text-anchor="middle" font-family="Inter">R</text>
+          <text x="200" y="26" font-size="9" fill="#4d4d55" text-anchor="middle" font-family="Inter" letter-spacing="1">TOP</text>
+          <text x="200" y="384" font-size="9" fill="#4d4d55" text-anchor="middle" font-family="Inter" letter-spacing="1">BOTTOM</text>
+          <g id="subjectGroup">
+            <rect x="158" y="150" width="84" height="100" rx="8" fill="#17171c" stroke="#2c2c33"/>
+            <image id="subjImg" x="158" y="150" width="84" height="100" clip-path="url(#subjClip)"
+                   preserveAspectRatio="xMidYMid slice" class="subject-clip" style="display:none"/>
+            <g id="subjPh" fill="#3a3a44">
+              <circle cx="200" cy="188" r="15"/>
+              <path d="M176 236c0-14 10-24 24-24s24 10 24 24z"/>
+            </g>
+          </g>
+          <g id="connectors" stroke-width="1.4"></g>
+          <g id="lights"></g>
+        </svg>
+      </div>
+      <div class="gizmo-legend">
+        <span><i class="f"></i> front · bright</span>
+        <span><i class="b"></i> back · dim</span>
+        <span>set front/back per light below</span>
+      </div>
+    </div>
+
+    <div class="card" id="controls">
+      <div class="editing-row">
+        <div class="swatch" id="swatch" title="Light color">
+          <input type="color" id="colorInput" value="#ffffff">
+        </div>
+        <div class="editing-meta">
+          <div class="lbl">Editing light</div>
+          <input class="name" id="lightName" value="Key Light" spellcheck="false">
+        </div>
+        <span class="pencil"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span>
+      </div>
+
+      <div class="ctrl">
+        <div class="top">
+          <label>Intensity</label>
+          <span class="val" id="intVal">80%</span>
+        </div>
+        <div style="display:flex;gap:14px;align-items:center">
+          <input type="range" id="intensity" min="0" max="100" value="80" style="flex:1">
+          <div class="soft-hard" style="width:170px;flex:0 0 170px">
+            <button id="btnSoft" class="active"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 100 18 6 6 0 010-12 3 3 0 000-6z" opacity=".6"/></svg>SOFT</button>
+            <button id="btnHard"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>HARD</button>
+          </div>
+        </div>
+        <div class="top" style="margin-top:8px;margin-bottom:0">
+          <label style="color:var(--muted-2)">Position</label>
+          <span class="val mono" id="posVal">AZ 300° · EL +10° · front</span>
+        </div>
+      </div>
+
+      <div class="row2" style="margin-top:18px">
+        <div class="ctrl" style="margin-top:0">
+          <div class="top"><label>Ambient</label><span class="val" id="ambVal">50%</span></div>
+          <input type="range" id="ambient" min="0" max="100" value="50">
+        </div>
+        <div class="ctrl" style="margin-top:0">
+          <div class="top"><label>Shadow falloff</label><span class="val" id="falVal">50%</span></div>
+          <input type="range" id="falloff" min="0" max="100" value="50">
+        </div>
+        <div class="ctrl" style="margin-top:0">
+          <div class="top"><label>Haze</label><span class="val" id="hazVal">0%</span></div>
+          <input type="range" id="haze" min="0" max="100" value="0">
+        </div>
+        <div class="ctrl" style="margin-top:0">
+          <div class="top"><label>PBR accuracy</label><span class="val" id="accVal">80%</span></div>
+          <input type="range" id="accuracy" min="0" max="100" value="80">
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="t-lbl">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6 4.5 2.3 7.1L12 16.6 5.7 21l2.3-7.1-6-4.5h7.6z"/></svg>
+          Enhance skin texture (SSS)
+        </span>
+        <label class="switch"><input type="checkbox" id="skin" checked><span class="track"></span></label>
+      </div>
+
+      <div class="lights-head">
+        <span class="eyebrow">Lights · front / back per light</span>
+        <button class="add-btn" id="addLightBtn">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> add
+        </button>
+      </div>
+      <div class="lights-list" id="lightsList"></div>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT ============ -->
+  <div class="col right">
+    <h2><span class="bar"></span>GENERATED PROMPT</h2>
+    <div id="modeBadge" class="mode-badge custom">◆ GIZMO MODE</div>
+    <div class="prompt-box">
+      <div class="code" id="promptOut"></div>
+    </div>
+    <div class="meta-line">
+      <span id="wordCount">0 words</span>
+      <span>Paste with your source image</span>
+    </div>
+
+    <button class="copy-btn" id="copyBtn">
+      <span id="copyIcon" style="display:flex"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></span>
+      <span id="copyLabel">COPY PROMPT</span>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Prompt copied ✓</div>
+
+<script>
+/* ==================================================================
+   RELIGHT STUDIO — Light designer that outputs a text PROMPT.
+   It never renders an image: it builds an editing instruction you
+   paste alongside your source image in any image model.
+   ================================================================== */
+
+const CX=200, CY=200, R=156;
+const D2R=Math.PI/180, R2D=180/Math.PI;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const norm=a=>((a%360)+360)%360;
+
+/* ---------- State ---------- */
+const state = {
+  image:null,
+  lights:[ {id:1, name:'Key Light', key:true, azimuth:300, elevation:10, intensity:80, color:'#ffffff', shadowType:'SOFT'} ],
+  selectedId:1, nextId:2, addCount:0,
+  preset:null,
+  settings:{ ambient:50, falloff:50, haze:0, accuracy:80, skin:true }
+};
+
+const LEAD="Relighting the image using ";
+const CONSTRAINT="Maintain 100% fidelity to the original subject's features, pose, expression, clothing, and to the background geometry — do not change the scene, framing or camera angle. Keep the original aspect ratio. Only update the illumination — do not show any flash bulb, lamp, softbox or tripod, only apply the resulting light.";
+
+/* ================================================================
+   PRESETS — actionable noun phrases (follow "Relighting the image using ...").
+   Worded to relight the SUBJECT without adding props/altering the scene.
+   ================================================================ */
+const PRESETS = [
+  { key:'rembrandt', label:'Rembrandt', az:322, el:22,
+    text:"a cinematic Rembrandt lighting setup: a small inverted triangle of light on the shaded cheek, with soft shadow falloff for a moody, dramatic look" },
+  { key:'noir', label:'Film Noir / Venetian Blinds', az:95, el:4,
+    text:"a classic film-noir key light shaped by venetian blinds, casting crisp horizontal bands of light and shadow across the subject, with deep blacks, strong contrast and a mysterious, high-contrast mood" },
+  { key:'ring', label:'Ring Light', az:0, el:0,
+    text:"soft, shadowless, perfectly even frontal ring-light illumination that produces iconic circular catchlights in the eyes. IMPORTANT: NO visible light source, NO visible lamp, NO visible ring" },
+  { key:'softbox', label:'Softbox', az:330, el:14,
+    text:"extremely diffused, gentle softbox light that eliminates harsh shadows, creates smooth skin transitions and a clean professional studio aesthetic" },
+  { key:'night', label:'Night Scene', az:250, el:8,
+    text:"low-key nighttime lighting on the subject, as if lit by nearby street lamps or moonlight, with deep blacks, high contrast and small localized pools of warm and cool light (without adding any new objects to the scene)" },
+  { key:'flash_red', label:'Direct Flash · Red Eyes', az:0, el:0,
+    text:"a high-intensity direct on-camera flash: hard flat frontal light, hard-edged shadows, slight overexposure and a raw snapshot / paparazzi aesthetic, with a pronounced red-eye (infrared-eyes) effect making the pupils glow bright red" },
+  { key:'flash_clean', label:'Direct Flash · No Red Eyes', az:0, el:0,
+    text:"a high-intensity direct on-camera flash: hard flat frontal light, hard-edged shadows, slight overexposure and a raw snapshot / paparazzi aesthetic, keeping the eyes natural with NO red-eye effect" }
+];
+
+/* ================================================================
+   PROMPT LOGIC
+   ================================================================ */
+const horizAnchor = (nAz)=>{
+  if(nAz>=345 || nAz<15) return "in front";
+  if(nAz<75)  return "on the front-right";
+  if(nAz<105) return "on the right";
+  if(nAz<165) return "behind on the right";
+  if(nAz<195) return "behind";
+  if(nAz<255) return "behind on the left";
+  if(nAz<285) return "on the left";
+  return "on the front-left";
+};
+
+// Coherent natural position description across the whole sphere
+const getNaturalPositionDescription = (az,el)=>{
+  const nAz=norm(az);
+  const a=horizAnchor(nAz);
+  const isFront=(nAz>=345 || nAz<15);
+  const isBack =(nAz>=165 && nAz<195);
+  if(el>65) return isBack ? "from high above and behind (top backlight)" : "from directly overhead (top light)";
+  if(el>30){
+    const base = (nAz>=345||nAz<15) ? "from directly in front"
+      : nAz<75 ? "from the front-right" : nAz<105 ? "from the right side"
+      : nAz<165 ? "from behind on the right" : nAz<195 ? "from directly behind"
+      : nAz<255 ? "from behind on the left" : nAz<285 ? "from the left side" : "from the front-left";
+    return `${base}, positioned high and angled downward`;
+  }
+  if(el>=-15){
+    if(nAz>=345||nAz<15) return "from directly in front";
+    if(nAz<75)  return "from the front-right";
+    if(nAz<105) return "from the right side";
+    if(nAz<165) return "from behind on the right (rim light)";
+    if(nAz<195) return "from directly behind (backlight)";
+    if(nAz<255) return "from behind on the left (rim light)";
+    if(nAz<285) return "from the left side";
+    return "from the front-left";
+  }
+  if(el>=-45){
+    if(isFront) return "from below and in front, angled upward";
+    if(isBack)  return "from below and behind, angled upward (low backlight)";
+    return `from below ${a}, angled upward`;
+  }
+  if(isFront) return "from directly below the face, angled steeply upward (dramatic under-lighting)";
+  if(isBack)  return "from directly below and behind, angled steeply upward";
+  return `from steeply below ${a}, angled sharply upward`;
+};
+
+// Robust hex -> human colour name (covers any colour, incl. the app palette)
+const getColorName = (hex)=>{
+  hex=(hex||'').toLowerCase();
+  if(hex.length===4) hex='#'+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3];
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
+  if(d<22) return max>=225 ? "white" : max<=70 ? "dim warm" : "neutral gray";
+  let h;
+  if(max===r) h=((g-b)/d)%6;
+  else if(max===g) h=(b-r)/d+2;
+  else h=(r-g)/d+4;
+  h*=60; if(h<0) h+=360;
+  const table=[[16,"red"],[45,"warm golden"],[68,"yellow"],[160,"green"],[200,"teal"],[255,"blue"],[290,"violet"],[335,"magenta"],[360,"red"]];
+  let name="colored";
+  for(const [lim,n] of table){ if(h<=lim){ name=n; break; } }
+  if(min>150 && d<130) name="soft "+name;   // pale/pastel
+  return name;
+};
+
+// One light -> descriptive phrase ("a bright soft/diffused blue light from the left side")
+function lightPhrase(l){
+  const pos=getNaturalPositionDescription(l.azimuth,l.elevation);
+  const q=l.shadowType==='HARD'?"hard/crisp":"soft/diffused";
+  const c=getColorName(l.color);
+  const adj=l.intensity>85?"bright ":l.intensity<40?"subtle ":"";
+  return `a ${adj}${q} ${c} light ${pos}`;
+}
+
+// Strong named setups for the MAIN (key) light — now honouring its own
+// soft/hard, colour and intensity. Returns null if no named setup applies.
+function getSpecificQuadrantDescription(l){
+  const nAz=norm(l.azimuth), el=l.elevation;
+  const q=l.shadowType==='HARD'?'hard':'soft';
+  const c=getColorName(l.color);
+  const tint = c==='white' ? '' : ` with a ${c} tint`;
+  const adj = l.intensity>85?'bright ':l.intensity<40?'subtle ':'';
+  if(el<-45 && (nAz>330 || nAz<30))
+    return `${adj}${q} bottom-up under-lighting${tint}, with the main source directly below the face casting shadows upward for a sinister 'monster lighting' effect`;
+  if(el<-45 && nAz>=150 && nAz<=210)
+    return `a ${adj}${q} low backlight${tint} directly behind and below the subject, throwing an eerie up-glow and long upward shadows for an under-lit silhouette`;
+  if(nAz>=75 && nAz<=105 && Math.abs(el)<20)
+    return `${adj}${q} side-lighting from the direct right${tint}, splitting the face into equal halves of light and shadow (Split Lighting)`;
+  if(nAz>=255 && nAz<=285 && Math.abs(el)<20)
+    return `${adj}${q} side-lighting from the direct left${tint}, splitting the face into equal halves of light and shadow (Split Lighting)`;
+  return null;
+}
+
+function generateRelightPrompt(){
+  const S=state.settings;
+  let config;
+
+  if(state.preset){
+    config=state.preset.text;
+  } else {
+    const main = state.lights.find(l=>l.key) || state.lights[0];
+    const others = state.lights.filter(l=>l!==main).sort((a,b)=>b.intensity-a.intensity);
+    const spec = getSpecificQuadrantDescription(main);
+    if(spec){
+      config=spec;
+      if(others.length) config+=", plus "+others.map(lightPhrase).join(", ");
+    }else{
+      config=[main,...others].map(lightPhrase).join(" and ");
+    }
+  }
+
+  const extras=[];
+  if(S.ambient<20) extras.push("Keep the overall scene dark and moody (low-key).");
+  else if(S.ambient>80) extras.push("Keep the overall scene bright and airy (high-key).");
+  else extras.push("Maintain natural ambient exposure.");
+
+  if(S.accuracy>70) extras.push("Use physically based rendering (PBR) light-transport laws for realistic light falloff.");
+  if(S.falloff>70) extras.push("Ensure shadow transitions are very gradual and soft (high falloff).");
+  else if(S.falloff<30) extras.push("Ensure shadow transitions are sharp and dramatic (low falloff).");
+  if(S.accuracy>70 || S.falloff>70 || S.falloff<30)
+    extras.push("Do not change the original tones, colors or background of the image.");
+
+  if(S.haze>30) extras.push("Add a visible volumetric lighting effect (atmospheric haze) to simulate air particles catching the light.");
+  if(S.skin) extras.push("Apply Subsurface Scattering (SSS) to the skin for a hyper-realistic, high-fidelity texture, preserving pores and natural skin translucency.");
+
+  return [LEAD+config+".", ...extras, CONSTRAINT].join(" ");
+}
+
+/* ================================================================
+   GIZMO — single front-facing sphere.
+   Front/back is an explicit per-light property (front hemisphere =
+   bright ball, back hemisphere = dim ring). Toggling it flips the
+   azimuth across the front plane (180 - az), keeping left/right & height.
+   ================================================================ */
+function lightIsFront(l){ return Math.cos(l.azimuth*D2R)*Math.cos(l.elevation*D2R) >= 0; }
+
+function setHemisphere(l, hemi){
+  const isF=lightIsFront(l);
+  if((hemi==='front' && !isF) || (hemi==='back' && isF)) l.azimuth=norm(180-l.azimuth);
+}
+
+function azElToScreen(az,el){
+  const a=az*D2R,e=el*D2R;
+  const sx=Math.sin(a)*Math.cos(e), sy=Math.sin(e), depth=Math.cos(a)*Math.cos(e);
+  return { x:CX+sx*R, y:CY-sy*R, depth };
+}
+// screen point -> a FRONT-hemisphere direction (az,el)
+function screenToFrontDir(px,py){
+  let nx=(px-CX)/R, ny=(CY-py)/R;
+  const r2=nx*nx+ny*ny; if(r2>1){ const s=1/Math.sqrt(r2); nx*=s; ny*=s; }
+  const wz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
+  const el=Math.asin(clamp(ny,-1,1))*R2D;
+  let az=Math.atan2(nx,wz)*R2D; az=norm(az);
+  return { azimuth:az, elevation:el };
+}
+
+function buildGrid(){
+  const g=document.getElementById('grid');
+  let paths='';
+  [R*0.55, R*0.9].forEach(rx=>{ paths+=`<ellipse cx="${CX}" cy="${CY}" rx="${rx}" ry="${R}"/>`; });
+  paths+=`<line x1="${CX}" y1="${CY-R}" x2="${CX}" y2="${CY+R}"/>`;
+  [-60,-30,0,30,60].forEach(lat=>{
+    const cy=CY-R*Math.sin(lat*D2R), rx=R*Math.cos(lat*D2R), ry=Math.max(3,rx*0.17);
+    paths+=`<ellipse cx="${CX}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+  });
+  g.innerHTML=paths;
+}
+
+/* ================================================================
+   RENDER
+   ================================================================ */
+const el=id=>document.getElementById(id);
+function selected(){ return state.lights.find(l=>l.id===state.selectedId); }
+function findLight(id){ return state.lights.find(l=>l.id===id); }
+
+function renderGizmo(){
+  const lg=el('lights'), cn=el('connectors');
+  lg.innerHTML=''; cn.innerHTML='';
+  const ordered=[...state.lights].map(l=>({l, p:azElToScreen(l.azimuth,l.elevation)}))
+                   .sort((a,b)=>a.p.depth-b.p.depth);   // draw back (far) first
+  for(const {l,p} of ordered){
+    const bright = lightIsFront(l);
+    const sel = l.id===state.selectedId;
+    const gOp = bright ? 1 : 0.32;
+    const rad = (sel?13:10) * (bright?1:0.9);
+    const cx=p.x.toFixed(1), cy=p.y.toFixed(1);
+    cn.innerHTML+=`<line x1="${CX}" y1="${CY}" x2="${cx}" y2="${cy}"
+        stroke="${sel?l.color:'#55555f'}" opacity="${bright?(sel?0.95:0.6):0.35}" stroke-dasharray="${bright?'':'4 3'}"/>`;
+    const glowAttr = bright ? ' filter="url(#lglow)"' : '';
+    const fill   = bright ? l.color : '#0d0d11';
+    const stroke = bright ? (sel?'#ffffff':'rgba(255,255,255,.45)') : l.color;
+    const sw     = bright ? (sel?2:1) : 2;
+    lg.innerHTML+=`
+      <g class="light-handle" data-id="${l.id}" opacity="${gOp}"${glowAttr}>
+        <circle cx="${cx}" cy="${cy}" r="${(rad+8).toFixed(1)}" fill="transparent"/>
+        <circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        ${sel?`<circle cx="${cx}" cy="${cy}" r="${(rad+5).toFixed(1)}" fill="none" stroke="${l.color}" opacity=".4"/>`:''}
+      </g>`;
+  }
+}
+
+function renderControls(){
+  const l=selected();
+  if(!l){ return; }
+  el('lightName').value=l.name;
+  el('colorInput').value=l.color;
+  el('swatch').style.background=l.color;
+  el('intensity').value=l.intensity;
+  el('intVal').textContent=l.intensity+'%';
+  el('btnSoft').classList.toggle('active',l.shadowType==='SOFT');
+  el('btnHard').classList.toggle('active',l.shadowType==='HARD');
+  const az=Math.round(norm(l.azimuth)), e=Math.round(l.elevation);
+  el('posVal').textContent=`AZ ${az}° · EL ${e>=0?'+':''}${e}° · ${lightIsFront(l)?'front':'back'}`;
+  renderLightsList();
+}
+
+function renderLightsList(){
+  const lock='<span class="lr-lock"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>';
+  el('lightsList').innerHTML=state.lights.map(x=>{
+    const fr=lightIsFront(x);
+    const del = x.key ? lock : `<button class="lr-del" data-del="${x.id}" title="Delete this light">×</button>`;
+    return `<div class="light-row ${x.id===state.selectedId?'sel':''} ${x.key?'keylight':''}" data-chip="${x.id}">
+      <span class="cdot" style="background:${x.color}"></span>
+      <span class="lr-name">${x.name}</span>
+      <div class="hemi-seg">
+        <button data-hemi="front" data-id="${x.id}" class="${fr?'on':''}">Front</button>
+        <button data-hemi="back" data-id="${x.id}" class="${fr?'':'on back'}">Back</button>
+      </div>
+      ${del}
+    </div>`;
+  }).join('');
+}
+
+function renderSettings(){
+  const S=state.settings;
+  el('ambient').value=S.ambient;
+  el('ambVal').textContent=S.ambient+'% · '+(S.ambient<20?'low-key':S.ambient>80?'high-key':'natural');
+  el('falloff').value=S.falloff;
+  el('falVal').textContent=S.falloff+'% · '+(S.falloff<30?'sharp':S.falloff>70?'soft':'neutral');
+  el('haze').value=S.haze;
+  el('hazVal').textContent=S.haze+'% · '+(S.haze>30?'on':'off');
+  el('accuracy').value=S.accuracy;
+  el('accVal').textContent=S.accuracy+'% · '+(S.accuracy>70?'physical':'free');
+  el('skin').checked=S.skin;
+}
+
+function renderPresets(){
+  el('presets').innerHTML=PRESETS.map(pr=>`
+    <div class="list-item ${state.preset&&state.preset.key===pr.key?'active':''}" data-preset="${pr.key}" role="button" tabindex="0">
+      <span class="li-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3"/></svg></span>
+      <span class="li-name">${pr.label}</span>
+      <span class="li-check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg></span>
+    </div>`).join('');
+}
+
+function renderPrompt(){
+  const txt=generateRelightPrompt();
+  el('promptOut').textContent=txt;
+  el('wordCount').textContent=txt.trim().split(/\s+/).filter(Boolean).length+' words';
+  const badge=el('modeBadge');
+  if(state.preset){
+    badge.className='mode-badge';
+    badge.textContent='★ PRESET · '+state.preset.label.toUpperCase();
+  }else{
+    badge.className='mode-badge custom';
+    badge.textContent='◆ GIZMO MODE · '+state.lights.length+' LIGHT'+(state.lights.length===1?'':'S');
+  }
+}
+
+function renderAll(){ renderGizmo(); renderControls(); renderSettings(); renderPresets(); renderPrompt(); }
+
+/* ================================================================
+   EVENTS
+   ================================================================ */
+const drop=el('drop'), fileInput=el('file');
+drop.addEventListener('click',e=>{ if(!e.target.closest('.icon-btn')) fileInput.click(); });
+el('btn-replace').addEventListener('click',()=>fileInput.click());
+el('btn-remove').addEventListener('click',()=>{ setImage(null); });
+fileInput.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=ev=>setImage(ev.target.result); r.readAsDataURL(f);
+});
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.style.borderColor='var(--gold)';}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.style.borderColor='';}));
+drop.addEventListener('drop',e=>{
+  const f=e.dataTransfer.files[0]; if(!f||!f.type.startsWith('image')) return;
+  const r=new FileReader(); r.onload=ev=>setImage(ev.target.result); r.readAsDataURL(f);
+});
+function setImage(data){
+  state.image=data;
+  const prev=el('preview'), subj=el('subjImg'), ph=el('subjPh');
+  if(data){
+    prev.src=data; drop.classList.add('has-img');
+    subj.setAttribute('href',data); subj.style.display='block'; ph.style.display='none';
+  }else{
+    prev.src=''; drop.classList.remove('has-img'); fileInput.value='';
+    subj.style.display='none'; ph.style.display='block';
+  }
+}
+
+function choosePreset(key){
+  const pr=PRESETS.find(p=>p.key===key); if(!pr) return;
+  if(state.preset && state.preset.key===pr.key){ state.preset=null; }
+  else{
+    state.preset=pr;
+    const main=state.lights.find(x=>x.key)||state.lights[0];
+    if(main){ main.azimuth=pr.az; main.elevation=pr.el; }
+  }
+  renderAll();
+}
+el('presets').addEventListener('click',e=>{ const it=e.target.closest('[data-preset]'); if(it) choosePreset(it.dataset.preset); });
+el('presets').addEventListener('keydown',e=>{
+  const it=e.target.closest('[data-preset]'); if(!it) return;
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); choosePreset(it.dataset.preset); }
+});
+
+el('lightName').addEventListener('input',e=>{ const l=selected(); if(l){l.name=e.target.value; renderLightsList(); renderPrompt();}});
+el('colorInput').addEventListener('input',e=>{ const l=selected(); if(l){l.color=e.target.value; el('swatch').style.background=l.color; renderGizmo(); renderLightsList(); renderPrompt();}});
+el('intensity').addEventListener('input',e=>{ const l=selected(); if(l){l.intensity=+e.target.value; el('intVal').textContent=l.intensity+'%'; renderGizmo(); renderPrompt();}});
+el('btnSoft').addEventListener('click',()=>{ const l=selected(); if(l){l.shadowType='SOFT'; leavePreset(); renderControls(); renderPrompt();}});
+el('btnHard').addEventListener('click',()=>{ const l=selected(); if(l){l.shadowType='HARD'; leavePreset(); renderControls(); renderPrompt();}});
+
+function leavePreset(){ if(state.preset){ state.preset=null; renderPresets(); } }
+
+['ambient','falloff','haze','accuracy'].forEach(id=>{
+  el(id).addEventListener('input',e=>{ state.settings[id]=+e.target.value; renderSettings(); renderPrompt(); });
+});
+el('skin').addEventListener('change',e=>{ state.settings.skin=e.target.checked; renderPrompt(); });
+
+/* ---- Lights list interactions (select / front-back / delete) ---- */
+el('lightsList').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){ e.stopPropagation(); deleteLight(+del.dataset.del); return; }
+  const hemi=e.target.closest('[data-hemi]');
+  if(hemi){ e.stopPropagation(); const l=findLight(+hemi.dataset.id);
+    if(l){ setHemisphere(l,hemi.dataset.hemi); state.selectedId=l.id; leavePreset(); renderAll(); } return; }
+  const row=e.target.closest('[data-chip]');
+  if(row){ state.selectedId=+row.dataset.chip; renderAll(); }
+});
+el('addLightBtn').addEventListener('click',()=>addLight(315,10));
+
+function addLight(az,el_){
+  const colors=['#ffcc88','#88bbff','#ff8888','#88ffaa','#c9a0ff'];
+  const l={ id:state.nextId++, name:'Light '+(++state.addCount),
+            azimuth:az, elevation:el_, intensity:70,
+            color:colors[state.addCount%colors.length], shadowType:'SOFT' };
+  state.lights.push(l); state.selectedId=l.id; leavePreset(); renderAll();
+}
+function deleteLight(id){
+  const l=findLight(id);
+  if(!l || l.key) return;                       // never delete the Key Light
+  state.lights=state.lights.filter(x=>x.id!==id);
+  if(state.selectedId===id) state.selectedId=state.lights[state.lights.length-1].id;
+  leavePreset(); renderAll();
+}
+
+/* ---- Gizmo drag / add ---- */
+const svg=el('gizmo');
+let dragId=null, dragFront=true;
+function svgPoint(evt){
+  const r=svg.getBoundingClientRect();
+  const cx=(evt.touches?evt.touches[0].clientX:evt.clientX)-r.left;
+  const cy=(evt.touches?evt.touches[0].clientY:evt.clientY)-r.top;
+  return { x:cx/r.width*400, y:cy/r.height*400 };
+}
+svg.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.light-handle');
+  if(h){ dragId=+h.dataset.id; const l=findLight(dragId); dragFront=lightIsFront(l);
+    state.selectedId=dragId; svg.setPointerCapture(e.pointerId); leavePreset(); renderAll(); }
+});
+svg.addEventListener('pointermove',e=>{
+  if(dragId==null) return;
+  const p=svgPoint(e);
+  const dir=screenToFrontDir(p.x,p.y);
+  const l=findLight(dragId);
+  if(l){
+    l.elevation=dir.elevation;
+    l.azimuth = dragFront ? dir.azimuth : norm(180-dir.azimuth);   // keep its own hemisphere
+    renderGizmo(); renderControls(); renderPrompt();
+  }
+});
+['pointerup','pointercancel'].forEach(t=>svg.addEventListener(t,()=>{ dragId=null; }));
+svg.addEventListener('dblclick',e=>{
+  if(e.target.closest('.light-handle')) return;
+  const p=svgPoint(e);
+  const dir=screenToFrontDir(p.x,p.y);
+  addLight(dir.azimuth,dir.elevation);          // new lights start in FRONT
+});
+
+/* ---- Copy ---- */
+el('copyBtn').addEventListener('click',async ()=>{
+  const txt=generateRelightPrompt();
+  try{ await navigator.clipboard.writeText(txt); }
+  catch{ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  const b=el('copyBtn');
+  b.classList.add('done');
+  el('copyIcon').innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg>';
+  el('copyLabel').textContent='PROMPT COPIED';
+  el('toast').classList.add('show');
+  setTimeout(()=>{
+    b.classList.remove('done');
+    el('copyIcon').innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>';
+    el('copyLabel').textContent='COPY PROMPT';
+    el('toast').classList.remove('show');
+  },1800);
+});
+
+/* ---- Reset (two-click confirm; keeps the uploaded photo) ---- */
+function resetAll(){
+  state.lights=[{id:1, name:'Key Light', key:true, azimuth:300, elevation:10, intensity:80, color:'#ffffff', shadowType:'SOFT'}];
+  state.selectedId=1; state.nextId=2; state.addCount=0; state.preset=null;
+  state.settings={ ambient:50, falloff:50, haze:0, accuracy:80, skin:true };
+  renderAll();
+}
+let resetArmed=false, resetTimer=null;
+el('resetBtn').addEventListener('click',()=>{
+  const btn=el('resetBtn'), lbl=el('resetLabel');
+  if(!resetArmed){
+    resetArmed=true; btn.classList.add('arm'); lbl.textContent='Confirm reset?';
+    resetTimer=setTimeout(()=>{ resetArmed=false; btn.classList.remove('arm'); lbl.textContent='Reset'; },2600);
+    return;
+  }
+  clearTimeout(resetTimer); resetArmed=false; btn.classList.remove('arm'); lbl.textContent='Reset';
+  resetAll();
+});
+
+/* Init */
+buildGrid();
+renderAll();
+</script>
+</body>
+</html>
